@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jan Estrada Morant</title>
+  <style>
+    :root {
+      --bg: #050607;
+      --line: rgba(255,255,255,0.13);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.55);
+      --soft: rgba(255,255,255,0.38);
+      --radius: 26px;
+      --shadow: 0 32px 80px rgba(0,0,0,0.55);
+      --max: 1140px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { background: var(--bg); scroll-behavior: auto; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(180deg, #0b0d12 0%, #050607 40%, #010101 100%);
+      color: var(--text);
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ─── STAGE (fons fix) ─── */
+    .stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: #040506;
+    }
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 30%, rgba(255,255,255,0.07), transparent 44%);
+      z-index: 2;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+    canvas#atmosphere {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      z-index: 1; pointer-events: none;
+    }
+    canvas#videoCanvas {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      z-index: 2; pointer-events: none;
+    }
+    .tint {
+      position: absolute; inset: 0; z-index: 3;
+      pointer-events: none;
+      background: linear-gradient(180deg,
+        rgba(5,6,7,0.12) 0%,
+        rgba(5,6,7,0.28) 40%,
+        rgba(5,6,7,0.56) 100%);
+    }
+    .grain {
+      position: absolute; inset: 0; z-index: 4;
+      pointer-events: none; opacity: 0.13;
+      mix-blend-mode: soft-light;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 3px 3px, 5px 5px;
+    }
+
+    /* ─── HERO (splash centrat) ─── */
+    .hero {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: opacity 600ms ease, transform 600ms ease;
+    }
+    .hero.hidden {
+      opacity: 0;
+      transform: translateY(-40px);
+      pointer-events: none;
+    }
+    .hero__name {
+      font-size: clamp(2.8rem, 9vw, 8rem);
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #fff;
+      text-align: center;
+      line-height: 1;
+      text-shadow: 0 2px 40px rgba(0,0,0,0.6);
+    }
+    .hero__sub {
+      margin-top: 14px;
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.5);
+    }
+
+    /* ─── SCROLL CUE ─── */
+    .scroll-cue {
+      position: fixed;
+      bottom: 38px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      transition: opacity 400ms ease, transform 400ms ease;
+      animation: cueFloat 1.9s ease-in-out infinite;
+    }
+    .scroll-cue.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(14px);
+    }
+    .scroll-cue__label {
+      font-size: clamp(18px, 4vw, 26px);
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.9);
+    }
+    .scroll-cue__arrow {
+      width: 28px; height: 28px;
+      border-right: 3px solid rgba(255,255,255,0.85);
+      border-bottom: 3px solid rgba(255,255,255,0.85);
+      transform: rotate(45deg);
+    }
+    @keyframes cueFloat {
+      0%,100% { translate: 0 0; }
+      50% { translate: 0 11px; }
+    }
+
+    /* ─── TIMELINE ─── */
+    .timeline {
+      position: fixed;
+      right: 22px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 12px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(0,0,0,0.28);
+      backdrop-filter: blur(16px);
+      opacity: 0;
+      transition: opacity 400ms ease;
+    }
+    .timeline.visible { opacity: 1; }
+    .timeline__dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.28);
+      cursor: pointer;
+      transition: background 220ms, transform 220ms, box-shadow 220ms;
+    }
+    .timeline__dot.is-active {
+      background: #fff;
+      transform: scale(1.4);
+      box-shadow: 0 0 0 6px rgba(255,255,255,0.09);
+    }
+
+    /* ─── MAIN SCROLL ─── */
+    main {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Each section ocupa molt espai per al sticky */
+    .chapter {
+      min-height: 300vh;
+      position: relative;
+    }
+
+    /* Sticky wrapper: queda enganxat mentre el chapter és visible */
+    .chapter__sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      align-items: flex-end;
+      padding: 0 clamp(18px,4vw,48px) clamp(32px,5vh,60px);
+    }
+
+    /* Grid de contingut dins el sticky */
+    .chapter__grid {
+      width: 100%;
+      max-width: var(--max);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0,1.35fr) minmax(260px,0.65fr);
+      gap: clamp(16px,2.5vw,28px);
+      align-items: end;
+      opacity: 0;
+      transform: translateY(44px);
+      transition: opacity 560ms cubic-bezier(.22,1,.36,1), transform 560ms cubic-bezier(.22,1,.36,1);
+    }
+    .chapter__grid.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    /* Fade out quan surts */
+    .chapter__grid.leaving {
+      opacity: 0;
+      transform: translateY(-28px);
+      transition: opacity 360ms ease, transform 360ms ease;
+    }
+
+    /* ─── PANELLS ─── */
+    .panel {
+      padding: clamp(22px,3vw,38px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(160deg, rgba(255,255,255,0.11), rgba(255,255,255,0.04));
+      backdrop-filter: blur(22px);
+      box-shadow: var(--shadow);
+    }
+    .panel--dark {
+      background: linear-gradient(160deg, rgba(14,16,20,0.62), rgba(2,2,2,0.78));
+      border-color: rgba(255,255,255,0.07);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      color: var(--soft);
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      font-size: 11px;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 36px; height: 1px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.65), transparent);
+    }
+
+    h2 {
+      font-size: clamp(1.7rem,3.2vw,2.9rem);
+      line-height: 1;
+      letter-spacing: -0.04em;
+      margin-bottom: 16px;
+    }
+    h3 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 12px;
+    }
+    .lead {
+      font-size: clamp(.95rem,1.3vw,1.12rem);
+      line-height: 1.78;
+      color: rgba(255,255,255,0.82);
+      max-width: 62ch;
+    }
+
+    .fact-grid {
+      display: grid;
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 10px;
+      margin-top: 22px;
+    }
+    .fact {
+      padding: 14px 15px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .fact span {
+      display: block;
+      color: var(--soft);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+    .fact strong {
+      display: block;
+      font-size: 14px;
+      line-height: 1.45;
+      color: rgba(255,255,255,0.9);
+      font-weight: 540;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.09);
+      color: rgba(255,255,255,0.76);
+      font-size: 12px;
+    }
+
+    .contact-list { display: grid; gap: 0; }
+    .contact-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: baseline;
+      padding: 13px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.09);
+      color: rgba(255,255,255,0.82);
+    }
+    .contact-item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .contact-item span {
+      color: var(--soft);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-size: 10px;
+      flex: 0 0 auto;
+    }
+    .contact-item strong { text-align: right; font-weight: 530; }
+
+    .badge {
+      display: inline-flex;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.72);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .stack { display: grid; gap: 14px; }
+
+    /* ─── FOOTER ─── */
+    .footer {
+      position: relative;
+      z-index: 10;
+      min-height: 30vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 60px clamp(18px,4vw,48px);
+      text-align: center;
+    }
+    .footer p {
+      max-width: 52ch;
+      line-height: 1.8;
+      color: rgba(255,255,255,0.42);
+      font-size: 14px;
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 900px) {
+      .chapter__grid {
+        grid-template-columns: 1fr;
+      }
+      .timeline { display: none; }
+    }
+    @media (max-width: 580px) {
+      .contact-item { flex-direction: column; gap: 4px; }
+      .contact-item strong { text-align: left; }
+      .fact-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- FONS -->
+<div class="stage" aria-hidden="true">
+  <canvas id="atmosphere"></canvas>
+  <canvas id="videoCanvas"></canvas>
+  <div class="tint"></div>
+  <div class="grain"></div>
+</div>
+
+<!-- HERO SPLASH -->
+<div class="hero" id="hero">
+  <div class="hero__name">Jan Estrada Morant</div>
+  <div class="hero__sub">Currículum Vitae</div>
+</div>
+
+<!-- SCROLL CUE -->
+<div class="scroll-cue" id="scrollCue">
+  <span class="scroll-cue__label">Lliscar</span>
+  <span class="scroll-cue__arrow"></span>
+</div>
+
+<!-- TIMELINE -->
+<nav class="timeline" id="timeline" aria-label="Seccions">
+  <div class="timeline__dot is-active" data-idx="0" title="Introducció"></div>
+  <div class="timeline__dot" data-idx="1" title="Disciplina"></div>
+  <div class="timeline__dot" data-idx="2" title="Experiència"></div>
+</nav>
+
+<!-- CONTINGUT PRINCIPAL -->
+<main>
+
+  <!-- ─── CAPÍTOL 1: Introducció ─── -->
+  <section class="chapter" id="chapter-0">
+    <!-- Spacer perquè el hero sigui visible un scroll abans d'entrar -->
+    <div style="height:100vh"></div>
+    <div class="chapter__sticky">
+      <div class="chapter__grid" id="grid-0">
+        <article class="panel">
+          <div class="eyebrow">Introducció</div>
+          <h2>Jan Estrada Morant</h2>
+          <p class="lead">Estudiant responsable i treballador, cursant el grau en Intel·ligència Artificial a la UPC. Aporta una sòlida base tecnològica i una curiositat oberta per aprendre en múltiples àmbits, des de la tecnologia fins a la geopolítica i l'economia. L'objectiu és senzill i exigent alhora: millorar cada dia, assumir nous reptes i continuar creixent tant personalment com professionalment.</p>
+          <div class="chips">
+            <span class="chip">Barcelona</span>
+            <span class="chip">IA a la UPC</span>
+            <span class="chip">Mentalitat tech</span>
+            <span class="chip">Creixement continu</span>
+          </div>
+          <div class="fact-grid">
+            <div class="fact">
+              <span>Focus</span>
+              <strong>Millora a través de la consistència, la disciplina i l'aprenentatge pràctic.</strong>
+            </div>
+            <div class="fact">
+              <span>Enfocament</span>
+              <strong>Tranquil sota pressió, amb un sentit clar de responsabilitat i direcció.</strong>
+            </div>
+          </div>
+        </article>
+        <aside class="panel">
+          <div class="badge">Contacte</div>
+          <h3>Perfil</h3>
+          <div class="contact-list">
+            <div class="contact-item">
+              <span>Email</span>
+              <strong><a href="mailto:janestrada888@gmail.com">janestrada888@gmail.com</a></strong>
+            </div>
+            <div class="contact-item">
+              <span>Telèfon</span>
+              <strong>Disponible sota petició</strong>
+            </div>
+            <div class="contact-item">
+              <span>Base</span>
+              <strong>Barcelona, Catalunya</strong>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── CAPÍTOL 2: Disciplina ─── -->
+  <section class="chapter" id="chapter-1">
+    <div class="chapter__sticky">
+      <div class="chapter__grid" id="grid-1">
+        <article class="panel">
+          <div class="eyebrow">Disciplina en moviment</div>
+          <h2>Forjat a través de l'esport</h2>
+          <p class="lead">Des de petit, Jan ha construït el seu caràcter a través de l'esport. La natació i el bàsquet han format part de la seva rutina durant anys, i als 18 anys va completar la Marató de Barcelona. Actualment es prepara per a un Half Ironman, mantenint la mateixa mentalitat: primer la consistència, després el rendiment, i sempre la superació personal.</p>
+          <div class="fact-grid">
+            <div class="fact">
+              <span>Esports</span>
+              <strong>Natació, bàsquet, marató i preparació per a triatló de llarga distància.</strong>
+            </div>
+            <div class="fact">
+              <span>Valors</span>
+              <strong>Disciplina, repetició, resiliència i l'hàbit constant de millorar.</strong>
+            </div>
+          </div>
+        </article>
+        <aside class="panel panel--dark">
+          <h3>Habilitats i aptituds</h3>
+          <div class="stack">
+            <p class="lead">Passió per aprendre, organització, resolució de problemes, pensament analític, dedicació, responsabilitat i lideratge.</p>
+            <div class="chips">
+              <span class="chip">Català natiu</span>
+              <span class="chip">Castellà natiu</span>
+              <span class="chip">Anglès intermedi</span>
+            </div>
+            <p class="lead">Treballa bé en entorns estructurats, però també s'adapta ràpidament quan el repte és nou o el camí és incert.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── CAPÍTOL 3: Experiència ─── -->
+  <section class="chapter" id="chapter-2">
+    <div class="chapter__sticky">
+      <div class="chapter__grid" id="grid-2">
+        <article class="panel panel--dark">
+          <div class="eyebrow">Experiència i projectes</div>
+          <h2>Aguantant temps</h2>
+          <div class="stack">
+            <div class="fact-grid">
+              <div class="fact">
+                <span>InversionesFacil</span>
+                <strong><a href="https://inversionesfacil.es" target="_blank" rel="noreferrer">inversionesfacil.es</a> · Conceptes bàsics d'inversió explicats de forma simple i accessible.</strong>
+              </div>
+              <div class="fact">
+                <span>PaintRunBCN</span>
+                <strong>Experiència web, futura app mòbil, que permet pintar Barcelona corrent pels seus carrers.</strong>
+              </div>
+            </div>
+            <p class="lead">Tres anys donant classes particulars a alumnes de diferents nivells; actualment dóna suport a quatre nens en un entorn d'aprenentatge efectiu. Ha participat en events amb Wild Partner i Staff Global Group, i cada divendres fa voluntariat amb nens de primària.</p>
+            <p class="lead">Membre de Rotary International, contribuint a projectes d'impacte social amb actitud pràctica i esperit comunitari.</p>
+          </div>
+        </article>
+        <aside class="panel">
+          <h3>Formació</h3>
+          <div class="stack">
+            <div class="fact">
+              <span>Escola Lestonnac Barcelona</span>
+              <strong>2009–2024 · Primària, secundària i batxillerat tecnològic.</strong>
+            </div>
+            <div class="fact">
+              <span>UPC</span>
+              <strong>2024–present · Grau en Intel·ligència Artificial.</strong>
+            </div>
+            <div class="fact">
+              <span>Idiomes</span>
+              <strong>Català i castellà natius · Anglès nivell intermedi.</strong>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>A mesura que arriben els últims frames, l'escena s'enfosqueix fins quasi desaparèixer, mantenint una experiència immersiva i cinematogràfica mentre la història es tanca amb creixement, disciplina i propòsit.</p>
+  </footer>
+
+</main>
+
+<script>
+  // ─── Canvas atmosphere ───
+  const atmoCanvas = document.getElementById('atmosphere');
+  const actx = atmoCanvas.getContext('2d', { alpha: true });
+  const videoCanvas = document.getElementById('videoCanvas');
+  const vctx = videoCanvas.getContext('2d');
+  const hero = document.getElementById('hero');
+  const scrollCue = document.getElementById('scrollCue');
+  const timeline = document.getElementById('timeline');
+  const dots = [...document.querySelectorAll('.timeline__dot')];
+  const grids = [
+    document.getElementById('grid-0'),
+    document.getElementById('grid-1'),
+    document.getElementById('grid-2'),
+  ];
+  const chapters = [
+    document.getElementById('chapter-0'),
+    document.getElementById('chapter-1'),
+    document.getElementById('chapter-2'),
+  ];
+
+  // Image sequence config
+  const sceneData = [
+    { folder: 'frames/inici',          ext: 'jpg', count: 120 },
+    { folder: 'frames/entra_aigua',    ext: 'jpg', count: 112 },
+    { folder: 'frames/aguantant_temps',ext: 'jpg', count: 120 },
+  ];
+  const totalFrames = sceneData.reduce((s, d) => s + d.count, 0);
+  const sceneStarts = [];
+  sceneData.forEach((d, i) => { sceneStarts[i] = i === 0 ? 0 : sceneStarts[i-1] + sceneData[i-1].count; });
+
+  const cache = sceneData.map(() => ({}));
+
+  function frameUrl(si, lf) {
+    return `${sceneData[si].folder}/${String(lf+1).padStart(4,'0')}.${sceneData[si].ext}`;
+  }
+
+  function loadImg(si, lf) {
+    const key = lf;
+    if (cache[si][key]) return Promise.resolve(cache[si][key]);
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => { cache[si][key] = img; res(img); };
+      img.onerror = rej;
+      img.src = frameUrl(si, lf);
+    });
+  }
+
+  function drawImg(img) {
+    const vw = img.naturalWidth || window.innerWidth;
+    const vh = img.naturalHeight || window.innerHeight;
+    const cw = window.innerWidth, ch = window.innerHeight;
+    const scale = Math.max(cw/vw, ch/vh);
+    const dw = vw*scale, dh = vh*scale;
+    vctx.clearRect(0,0,videoCanvas.width,videoCanvas.height);
+    vctx.drawImage(img, (cw-dw)/2, (ch-dh)/2, dw, dh);
+  }
+
+  async function renderFrame(globalFrame) {
+    let si = sceneData.length - 1, lf = 0;
+    for (let i = 0; i < sceneData.length; i++) {
+      const s = sceneStarts[i], e = s + sceneData[i].count - 1;
+      if (globalFrame >= s && globalFrame <= e) { si = i; lf = globalFrame - s; break; }
+    }
+    // preload neighbours
+    for (let o = -3; o <= 5; o++) {
+      const f = lf + o;
+      if (f >= 0 && f < sceneData[si].count && !cache[si][f]) loadImg(si, f).catch(()=>{});
+    }
+    try { const img = await loadImg(si, lf); drawImg(img); } catch(e) {}
+  }
+
+  // ─── Particles ───
+  let particles = [];
+  let rafTime = 0;
+
+  function mkParticle() {
+    return {
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: 0.8 + Math.random() * 2.2,
+      vx: -0.04 + Math.random() * 0.08,
+      vy: -0.04 + Math.random() * 0.08,
+      a: 0.05 + Math.random() * 0.2,
+    };
+  }
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = window.innerWidth, h = window.innerHeight;
+    [atmoCanvas, videoCanvas].forEach(c => {
+      c.width = Math.floor(w * dpr); c.height = Math.floor(h * dpr);
+      c.style.width = w+'px'; c.style.height = h+'px';
+    });
+    actx.setTransform(dpr,0,0,dpr,0,0);
+    vctx.setTransform(dpr,0,0,dpr,0,0);
+    particles = Array.from({length: Math.max(22, Math.floor(w/58))}, mkParticle);
+  }
+
+  function drawAtmo(ts) {
+    rafTime = ts;
+    actx.clearRect(0,0,window.innerWidth,window.innerHeight);
+    particles.forEach((p, i) => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < -20) p.x = window.innerWidth + 20;
+      if (p.x > window.innerWidth+20) p.x = -20;
+      if (p.y < -20) p.y = window.innerHeight + 20;
+      if (p.y > window.innerHeight+20) p.y = -20;
+      const pulse = 0.5 + Math.sin(ts*0.0005+i)*0.5;
+      const radius = p.r + pulse*1.3;
+      const g = actx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius*8);
+      g.addColorStop(0, `rgba(255,255,255,${p.a})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      actx.fillStyle = g;
+      actx.beginPath();
+      actx.arc(p.x,p.y,radius*3,0,Math.PI*2);
+      actx.fill();
+    });
+    requestAnimationFrame(drawAtmo);
+  }
+
+  // ─── Scroll logic ───
+  // Threshold de scroll per amagar el hero (px)
+  const HERO_THRESHOLD = 60;
+
+  // Per cada capítol, quin % del viewport ha de estar visible per mostrar el grid
+  // Capítol 0: apareix quan l'usuari ha scrollat una mica (el hero ja s'ha anat)
+  // Capítols 1,2: apareixen quan el sticky entra a la vista
+
+  let currentChapter = -1;
+
+  function getChapterInView() {
+    // Retorna l'índex del capítol que ara el seu sticky és visible a pantalla
+    // Per al capítol 0 ignorem el primer 100vh (és el spacer)
+    for (let i = chapters.length - 1; i >= 0; i--) {
+      const rect = chapters[i].getBoundingClientRect();
+      // El chapter és "actiu" si el seu sticky és visible (top < vh i bottom > 0)
+      if (rect.top < window.innerHeight && rect.bottom > 0) return i;
+    }
+    return 0;
+  }
+
+  function isGridVisible(i) {
+    // El grid del capítol i s'ha de mostrar si el sticky és a pantalla
+    // i el capítol no ha acabat (bottom > vh)
+    const rect = chapters[i].getBoundingClientRect();
+    const inView = rect.top < window.innerHeight * 0.85 && rect.bottom > window.innerHeight * 0.15;
+    return inView;
+  }
+
+  function onScroll() {
+    const scrollY = window.scrollY;
+    const heroHide = scrollY > HERO_THRESHOLD;
+
+    // Hero + scroll cue
+    hero.classList.toggle('hidden', heroHide);
+    scrollCue.classList.toggle('hidden', heroHide);
+    timeline.classList.toggle('visible', heroHide);
+
+    // Grids
+    grids.forEach((g, i) => {
+      const vis = isGridVisible(i);
+      if (vis && !g.classList.contains('visible')) {
+        g.classList.remove('leaving');
+        // Petit delay per al primer capítol
+        g.classList.add('visible');
+      } else if (!vis && g.classList.contains('visible')) {
+        g.classList.add('leaving');
+        setTimeout(() => { if (!isGridVisible(i)) { g.classList.remove('visible','leaving'); } }, 380);
+      }
+    });
+
+    // Timeline dots
+    const active = getChapterInView();
+    dots.forEach((d, i) => d.classList.toggle('is-active', i === active));
+
+    // Image sequence
+    const maxScroll = Math.max(1, document.body.scrollHeight - window.innerHeight);
+    const progress = Math.min(1, Math.max(0, scrollY / maxScroll));
+    const globalFrame = Math.min(totalFrames-1, Math.floor(progress * (totalFrames-1)));
+    renderFrame(globalFrame);
+  }
+
+  // Dot click → scroll al capítol
+  dots.forEach((d) => {
+    d.addEventListener('click', () => {
+      const idx = parseInt(d.dataset.idx);
+      chapters[idx].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  // Preload primeres frames
+  function warmup() {
+    for (let i = 0; i < Math.min(8, sceneData[0].count); i++) loadImg(0,i).catch(()=>{});
+  }
+
+  // Reset scroll en carregar
+  function reset() {
+    window.scrollTo(0,0);
+    onScroll();
+  }
+
+  window.addEventListener('resize', () => { resize(); onScroll(); });
+  window.addEventListener('scroll', () => requestAnimationFrame(onScroll), { passive: true });
+  window.addEventListener('load', reset);
+  window.addEventListener('pageshow', reset);
+
+  resize();
+  warmup();
+  onScroll();
+  requestAnimationFrame(drawAtmo);
+</script>
+</body>
+</html>
