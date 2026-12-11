@@ -65,8 +65,22 @@
         rgba(5,6,7,0.28) 40%,
         rgba(5,6,7,0.56) 100%);
     }
-    .grain {
+    .cave-glow {
+      position: absolute; inset: 0; z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      mix-blend-mode: screen;
+      transition: opacity 500ms ease;
+      background: radial-gradient(ellipse 70% 60% at 50% 58%, rgba(var(--glow, 56,189,248), .38), transparent 70%);
+    }
+    .cave-dark {
       position: absolute; inset: 0; z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(0,0,0,.7) 100%);
+    }
+    .grain {
+      position: absolute; inset: 0; z-index: 6;
       pointer-events: none; opacity: 0.13;
       mix-blend-mode: soft-light;
       background-image:
@@ -353,6 +367,134 @@
 
     .stack { display: grid; gap: 14px; }
 
+    /* ─── COVA (projectes) ─── */
+    .cave { position: relative; z-index: 10; }
+    .cave__intro { height: 230vh; }
+    .cave__room  { height: 190vh; }
+    .cave__outro { height: 170vh; }
+    .cave__sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0 clamp(18px,6vw,96px);
+    }
+    .cave__room.is-right .cave__sticky { justify-content: flex-end; }
+    .cave__intro .cave__sticky,
+    .cave__outro .cave__sticky { justify-content: center; text-align: center; }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(46px) scale(.96);
+      filter: blur(8px);
+      transition: opacity 700ms cubic-bezier(.22,1,.36,1),
+                  transform 700ms cubic-bezier(.22,1,.36,1),
+                  filter 700ms cubic-bezier(.22,1,.36,1);
+    }
+    .reveal.visible { opacity: 1; transform: none; filter: none; }
+
+    .cave__title { max-width: 680px; }
+    .cave__title .eyebrow { justify-content: center; }
+    .cave__title h2 {
+      font-size: clamp(2.4rem, 6vw, 5rem);
+      text-shadow: 0 0 40px rgba(56,189,248,.45);
+    }
+    .cave__title .lead { margin: 0 auto; text-shadow: 0 1px 18px rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.8); }
+
+    .project {
+      --acc: 56,189,248;
+      position: relative;
+      width: min(540px, 100%);
+      padding: clamp(24px,3vw,38px);
+      border-radius: var(--radius);
+      border: 1px solid rgba(var(--acc), .38);
+      background: linear-gradient(160deg, rgba(var(--acc), .13), rgba(3,7,12,.74) 55%);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 0 70px rgba(var(--acc), .2), var(--shadow);
+    }
+    .project::before {
+      content: "";
+      position: absolute;
+      top: -1px; left: 12%; right: 12%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(var(--acc), 1), transparent);
+    }
+    .project__num {
+      font-size: 12px;
+      letter-spacing: .24em;
+      color: rgba(var(--acc), .95);
+      margin-bottom: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .project .eyebrow::before { background: linear-gradient(90deg, rgba(var(--acc),.9), transparent); }
+    .project h2 {
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      color: #fff;
+      text-shadow: 0 0 34px rgba(var(--acc), .55);
+    }
+    .project__stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 10px;
+      margin-top: 22px;
+    }
+    .project__stats div {
+      padding: 12px 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(var(--acc), .16);
+    }
+    .project__stats strong {
+      display: block;
+      font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+      color: rgb(var(--acc));
+      line-height: 1.1;
+    }
+    .project__stats span {
+      display: block;
+      margin-top: 4px;
+      font-size: 10px;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+    .project .chip { border-color: rgba(var(--acc), .2); }
+    .project__cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 24px;
+      padding: 13px 22px;
+      border-radius: 999px;
+      background: rgb(var(--acc));
+      color: #04070b;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: .04em;
+      box-shadow: 0 0 30px rgba(var(--acc), .45);
+      transition: transform 220ms ease, box-shadow 220ms ease;
+    }
+    .project__cta:hover { transform: translateY(-2px); box-shadow: 0 0 46px rgba(var(--acc), .7); }
+    .project__cta--ghost {
+      background: transparent;
+      color: rgb(var(--acc));
+      border: 1px dashed rgba(var(--acc), .6);
+      box-shadow: none;
+      cursor: default;
+    }
+    .project__cta--ghost:hover { transform: none; box-shadow: none; }
+    .project__url { margin-left: 12px; font-size: 12px; color: var(--soft); }
+
+    @media (max-width: 900px) {
+      .cave__sticky, .cave__room.is-right .cave__sticky { justify-content: center; }
+    }
+    @media (max-width: 480px) {
+      .project__stats { grid-template-columns: 1fr 1fr; }
+      .project__url { display: block; margin: 10px 0 0; }
+    }
+
     /* ─── FOOTER ─── */
     .footer {
       position: relative;
@@ -391,6 +533,8 @@
 <div class="stage" aria-hidden="true">
   <canvas id="atmosphere"></canvas>
   <canvas id="videoCanvas"></canvas>
+  <div class="cave-dark" id="caveDark"></div>
+  <div class="cave-glow" id="caveGlow"></div>
   <div class="tint"></div>
   <div class="grain"></div>
 </div>
@@ -412,6 +556,7 @@
   <div class="timeline__dot is-active" data-idx="0" title="Introducció"></div>
   <div class="timeline__dot" data-idx="1" title="Disciplina"></div>
   <div class="timeline__dot" data-idx="2" title="Experiència"></div>
+  <div class="timeline__dot" data-idx="3" title="Projectes"></div>
 </nav>
 
 <!-- CONTINGUT PRINCIPAL -->
@@ -544,8 +689,123 @@
     </div>
   </section>
 
+  <!-- ─── CAPÍTOL 4: La cova (projectes) ─── -->
+  <section class="cave" id="cave">
+
+    <div class="cave__intro" data-reveal>
+      <div class="cave__sticky">
+        <div class="cave__title reveal">
+          <div class="eyebrow">Capítol 4 · Projectes</div>
+          <h2>Entrant a la cova</h2>
+          <p class="lead">Cada cambra amaga un projecte que he construït pel meu compte. Segueix baixant i deixa que la llum te'ls vagi ensenyant.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="cave__room" data-reveal data-accent="255,140,66">
+      <div class="cave__sticky">
+        <article class="project reveal" style="--acc:255,140,66">
+          <div class="project__num">01 / 04</div>
+          <div class="eyebrow">Cambra 1 · Esport i comunitat</div>
+          <h2>Social Race</h2>
+          <p class="lead">Curses gratuïtes i obertes a tothom per Barcelona amb etiquetes NFC. Sense app ni GPS: toques l'etiqueta de sortida, corres o pedales, i toques la de meta. Rànquing mensual, historial de marques i “gent del teu nivell” per seguir-la a Strava.</p>
+          <div class="project__stats">
+            <div><strong>3</strong><span>Recorreguts</span></div>
+            <div><strong>0 €</strong><span>Per participar</span></div>
+            <div><strong>NFC</strong><span>Sense app</span></div>
+          </div>
+          <div class="chips">
+            <span class="chip">Passeig Marítim</span>
+            <span class="chip">Diagonal</span>
+            <span class="chip">Tibidabo en bici</span>
+            <span class="chip">Supabase</span>
+          </div>
+          <a class="project__cta" href="https://janestradapersonal.github.io/socialrace/" target="_blank" rel="noopener">Visitar la web <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+    </div>
+
+    <div class="cave__room is-right" data-reveal data-accent="52,211,153">
+      <div class="cave__sticky">
+        <article class="project reveal" style="--acc:52,211,153">
+          <div class="project__num">02 / 04</div>
+          <div class="eyebrow">Cambra 2 · Divulgació financera</div>
+          <h2>InversionesFácil</h2>
+          <p class="lead">Vull que les finances deixin de semblar un idioma estrany. A InversionesFácil explico els conceptes bàsics d'inversió de forma simple i accessible, amb la web i contingut a xarxes per divulgar coneixement financer a qui comença des de zero.</p>
+          <div class="project__stats">
+            <div><strong>Web</strong><span>+ xarxes</span></div>
+            <div><strong>0→1</strong><span>Per a qui comença</span></div>
+            <div><strong>Simple</strong><span>Sense tecnicismes</span></div>
+          </div>
+          <div class="chips">
+            <span class="chip">Divulgació</span>
+            <span class="chip">Educació financera</span>
+            <span class="chip">Contingut</span>
+          </div>
+          <a class="project__cta" href="https://inversionesfacil.es" target="_blank" rel="noopener">Visitar la web <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+    </div>
+
+    <div class="cave__room" data-reveal data-accent="244,114,182">
+      <div class="cave__sticky">
+        <article class="project reveal" style="--acc:244,114,182">
+          <div class="project__num">03 / 04</div>
+          <div class="eyebrow">Cambra 3 · Ecommerce</div>
+          <h2>Oxelta</h2>
+          <p class="lead">La meva pròpia botiga online: un massatjador elèctric de cuir cabellut. He fet tot el procés jo mateix, des de triar el producte i crear la marca fins a muntar la botiga a Shopify i llançar campanyes d'anuncis a Meta amb els meus vídeos. Resultat: les primeres vendes reals.</p>
+          <div class="project__stats">
+            <div><strong>3</strong><span>Vendes</span></div>
+            <div><strong>Shopify</strong><span>Botiga pròpia</span></div>
+            <div><strong>Meta</strong><span>Ads i vídeo</span></div>
+          </div>
+          <div class="chips">
+            <span class="chip">Marca</span>
+            <span class="chip">Fotografia de producte</span>
+            <span class="chip">Màrqueting</span>
+          </div>
+          <a class="project__cta" href="https://oxelta.com" target="_blank" rel="noopener">Visitar la botiga <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+    </div>
+
+    <div class="cave__room is-right" data-reveal data-accent="250,204,21">
+      <div class="cave__sticky">
+        <article class="project reveal" style="--acc:250,204,21">
+          <div class="project__num">04 / 04</div>
+          <div class="eyebrow">Cambra 4 · Aprenentatge</div>
+          <h2>El meu propi Duolingo</h2>
+          <p class="lead">Porto més de 700 dies de ratxa a Duolingo, però el format típic no m'acabava de funcionar per aprendre de veritat. Així que n'estic construint el meu: una app d'aprenentatge pensada a la meva manera, amb la constància de la ratxa però centrada en entendre, no només en repetir.</p>
+          <div class="project__stats">
+            <div><strong>700+</strong><span>Dies de ratxa</span></div>
+            <div><strong>A mida</strong><span>Com aprenc jo</span></div>
+            <div><strong>v0</strong><span>En construcció</span></div>
+          </div>
+          <div class="chips">
+            <span class="chip">Hàbits</span>
+            <span class="chip">Producte propi</span>
+            <span class="chip">EdTech</span>
+          </div>
+          <span class="project__cta project__cta--ghost">Properament</span>
+        </article>
+      </div>
+    </div>
+
+    <div class="cave__outro" data-reveal>
+      <div class="cave__sticky">
+        <div class="cave__title reveal">
+          <div class="eyebrow">Final del recorregut</div>
+          <h2>La llum del final</h2>
+          <p class="lead">Aquí s'acaba la cova, però no els projectes. Si vols parlar de qualsevol d'ells, o començar-ne un de nou junts, escriu-me.</p>
+          <a class="project__cta" style="--acc:255,255,255" href="mailto:janestrada888@gmail.com">janestrada888@gmail.com</a>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
   <footer class="footer">
-    <p>A mesura que arriben els últims frames, l'escena s'enfosqueix fins quasi desaparèixer, mantenint una experiència immersiva i cinematogràfica mentre la història es tanca amb creixement, disciplina i propòsit.</p>
+    <p>Jan Estrada Morant · Barcelona · Fet amb constància, curiositat i moltes hores de scroll.</p>
   </footer>
 
 </main>
@@ -569,6 +829,7 @@
     document.getElementById('chapter-0'),
     document.getElementById('chapter-1'),
     document.getElementById('chapter-2'),
+    document.getElementById('cave'),
   ];
 
   // Image sequence config
@@ -576,7 +837,11 @@
     { folder: 'frames/inici',          ext: 'jpg', count: 120 },
     { folder: 'frames/entra_aigua',    ext: 'jpg', count: 112 },
     { folder: 'frames/aguantant_temps',ext: 'jpg', count: 120 },
+    { folder: 'frames/entra_cova',     ext: 'jpg', count: 144 },
+    { folder: 'frames/dins_cova',      ext: 'jpg', count: 144 },
   ];
+  // Escenes 0-2: capítols del CV · escena 3: entrada a la cova · escena 4: dins la cova
+  const CV_FRAMES = sceneData[0].count + sceneData[1].count + sceneData[2].count;
   const totalFrames = sceneData.reduce((s, d) => s + d.count, 0);
   const sceneStarts = [];
   sceneData.forEach((d, i) => { sceneStarts[i] = i === 0 ? 0 : sceneStarts[i-1] + sceneData[i-1].count; });
@@ -672,6 +937,65 @@
     requestAnimationFrame(drawAtmo);
   }
 
+  // ─── LA COVA ───
+  // El fons és vídeo real (Flow/Veo): primer l'entrada a la cova, després l'interior.
+  // Cada cambra tenyeix la llum amb el color del seu projecte.
+  const caveEl = document.getElementById('cave');
+  const caveIntro = document.querySelector('.cave__intro');
+  const caveRooms = [...document.querySelectorAll('.cave__room')];
+  const caveBlocks = [...document.querySelectorAll('.cave [data-reveal]')];
+  const caveGlow = document.getElementById('caveGlow');
+  const caveDark = document.getElementById('caveDark');
+  const BIO = [56, 189, 248];
+  const roomAcc = caveRooms.map(r => r.dataset.accent.split(',').map(Number));
+  let caveTopCache = 0, caveHCache = 1, introEndCache = 1;
+
+  function caveTopAbs() { return caveTopCache; }
+
+  function resizeCave() {
+    caveTopCache = caveEl.getBoundingClientRect().top + window.scrollY;
+    caveHCache = caveEl.offsetHeight;
+    introEndCache = caveTopCache + caveIntro.offsetHeight - window.innerHeight * 0.4;
+  }
+
+  // Frame global segons el scroll (a trossos: CV → entrada → interior)
+  function frameForScroll(y) {
+    const h = window.innerHeight;
+    const a = Math.max(1, caveTopCache - h * 0.5);          // final del vídeo del CV
+    const b = introEndCache;                                // ja som dins la cova
+    const c = caveTopCache + caveHCache - h;                // final de la pàgina de la cova
+    const clamp = v => Math.min(1, Math.max(0, v));
+    const n3 = sceneData[3].count, n4 = sceneData[4].count;
+    if (y <= a) return Math.floor(clamp(y / a) * (CV_FRAMES - 1));
+    if (y <= b) return CV_FRAMES + Math.floor(clamp((y - a) / (b - a)) * (n3 - 1));
+    return CV_FRAMES + n3 + Math.floor(clamp((y - b) / Math.max(1, c - b)) * (n4 - 1));
+  }
+
+  function updateCave(scrollY) {
+    const h = window.innerHeight;
+    const inside = Math.min(1, Math.max(0, (scrollY - (caveTopCache - h * 0.5)) / (h * 1.2)));
+    caveDark.style.opacity = (inside * 0.9).toFixed(3);
+
+    // Llum de la cambra activa
+    let acc = [0,0,0], wsum = 0;
+    caveRooms.forEach((r, i) => {
+      const rect = r.getBoundingClientRect();
+      const c = rect.top + rect.height/2 - h/2;
+      const w = Math.max(0, 1 - Math.abs(c) / (rect.height * 0.7));
+      if (w > 0) { acc = acc.map((v, k) => v + roomAcc[i][k]*w); wsum += w; }
+    });
+    const col = wsum > 0 ? acc.map(v => Math.round(v / wsum)) : BIO;
+    caveGlow.style.setProperty('--glow', col.join(','));
+    caveGlow.style.opacity = (Math.min(1, wsum) * 0.85 + inside * 0.15).toFixed(3);
+
+    // Targetes que apareixen
+    caveBlocks.forEach(b => {
+      const rect = b.getBoundingClientRect();
+      const on = rect.top < h*0.55 && rect.bottom > h*0.45 && inside > 0.5;
+      b.querySelector('.reveal')?.classList.toggle('visible', on);
+    });
+  }
+
   // ─── Scroll logic ───
   // Threshold de scroll per amagar el hero (px)
   const HERO_THRESHOLD = 60;
@@ -728,10 +1052,11 @@
     dots.forEach((d, i) => d.classList.toggle('is-active', i === active));
 
     // Image sequence
-    const maxScroll = Math.max(1, document.body.scrollHeight - window.innerHeight);
-    const progress = Math.min(1, Math.max(0, scrollY / maxScroll));
-    const globalFrame = Math.min(totalFrames-1, Math.floor(progress * (totalFrames-1)));
+    // Vídeo: CV → entrada a la cova → interior
+    const globalFrame = Math.min(totalFrames-1, frameForScroll(scrollY));
     renderFrame(globalFrame);
+
+    updateCave(scrollY);
   }
 
   // Dot click → scroll al capítol
@@ -750,15 +1075,17 @@
   // Reset scroll en carregar
   function reset() {
     window.scrollTo(0,0);
+    resizeCave();
     onScroll();
   }
 
-  window.addEventListener('resize', () => { resize(); onScroll(); });
+  window.addEventListener('resize', () => { resize(); resizeCave(); onScroll(); });
   window.addEventListener('scroll', () => requestAnimationFrame(onScroll), { passive: true });
   window.addEventListener('load', reset);
   window.addEventListener('pageshow', reset);
 
   resize();
+  resizeCave();
   warmup();
   onScroll();
   requestAnimationFrame(drawAtmo);
